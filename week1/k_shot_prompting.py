@@ -7,14 +7,22 @@ load_dotenv()
 NUM_RUNS_TIMES = 5
 
 # TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """You reverse strings character by character precisely.
+Input: abc
+Output: cba
+
+Input: hello
+Output: olleh
+
+Input: 12345
+Output: 54321
+
+Rules: Output ONLY the reversed characters. No explanations."""
 
 USER_PROMPT = """
 Reverse the order of letters in the following word. Only output the reversed word, no other text:
-
 httpstatus
 """
-
 
 EXPECTED_OUTPUT = "sutatsptth"
 

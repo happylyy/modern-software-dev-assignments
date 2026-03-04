@@ -30,6 +30,10 @@ poetry run uvicorn week2.app.main:app --reload
 ```
 3. Open a web browser and navigate to http://127.0.0.1:8000/.
 4. Familiarize yourself with the current state of the application. Make sure you can successfully input notes and produce the extracted action item checklist. 
+5. 启动本地大模型ollma
+```
+ollama run mistral-nemo:12b
+```
 
 ## Exercises
 For each exercise, use Cursor to help you implement the specified improvements to the current action item extractor application.

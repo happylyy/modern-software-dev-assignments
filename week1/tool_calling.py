@@ -8,7 +8,7 @@ from ollama import chat
 
 load_dotenv()
 
-NUM_RUNS_TIMES = 3
+NUM_RUNS_TIMES = 1
 
 
 # ==========================
@@ -37,6 +37,7 @@ def _list_function_return_types(file_path: str) -> List[Tuple[str, str]]:
             results.append((node.name, return_str))
     # Sort for stable output
     results.sort(key=lambda x: x[0])
+    # print(results)
     return results
 
 
@@ -49,6 +50,7 @@ def output_every_func_return_type(file_path: str = None) -> str:
         if os.path.exists(candidate):
             path = candidate
     pairs = _list_function_return_types(path)
+    # print(f"Found functions and return types: {pairs}")
     return "\n".join(f"{name}: {ret}" for name, ret in pairs)
 
 
@@ -70,8 +72,37 @@ TOOL_REGISTRY: Dict[str, Callable[..., str]] = {
 # ==========================
 
 # TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT_en = """You are a helpful assistant that can use tools to answer questions.
+Available tools:
+- output_every_func_return_type: Return a newline-delimited list of "name: return_type" for each top-level function in a Python file.
+  Parameters:
+    - file_path (string, optional): Path to the Python file to analyze. If not provided or empty, analyzes the current file.
+When you need to use a tool, you must respond with ONLY a JSON object in the following format:
+{
+    "tool": "tool_name",
+    "args": {
+        "param1": "value1",
+        "param2": "value2"
+    }
+}
+Do not include any other text, explanation, or markdown formatting. Only output the JSON object.
+The user wants you to call the tool now. Call output_every_func_return_type with an empty file_path or no arguments to analyze the current file."""
 
+YOUR_SYSTEM_PROMPT = """你是一个乐于助人的助手，可以使用工具回答问题
+提供的tools:
+- output_every_func_return_type: 返回每个顶级函数的"名称: 返回类型"的换行分隔列表。
+  Parameters:
+    - file_path (string, optional): python 文件路径，用于分析的Python文件。如果未提供或为空，则分析当前文件。
+当你需要使用工具时，你必须仅以以下格式响应JSON对象:
+{
+    "tool": "tool_name",
+    "args": {
+        "param1": "value1",
+        "param2": "value2"
+    }
+}
+不要包含任何其他文本、解释或标记格式。仅输出JSON对象.
+用户希望您现在调用tool, 使用空file_path或无参数调用output_every_func_return_type来分析当前文件."""
 
 def resolve_path(p: str) -> str:
     if os.path.isabs(p):
@@ -86,6 +117,7 @@ def resolve_path(p: str) -> str:
 
 def extract_tool_call(text: str) -> Dict[str, Any]:
     """Parse a single JSON object from the model output."""
+    # print(f"Extracting tool call from model output:\n{text}\n---")
     text = text.strip()
     # Some models wrap JSON in code fences; attempt to strip
     if text.startswith("```") and text.endswith("```"):
@@ -109,14 +141,17 @@ def run_model_for_tool_call(system_prompt: str) -> Dict[str, Any]:
         options={"temperature": 0.3},
     )
     content = response.message.content
+    print(f"Model response:\n{content}\n---")
     return extract_tool_call(content)
 
 
 def execute_tool_call(call: Dict[str, Any]) -> str:
     name = call.get("tool")
+    print(f"Executing tool: {name} with args: {call.get('args', {})}\n---")
     if not isinstance(name, str):
         raise ValueError("Tool call JSON missing 'tool' string")
     func = TOOL_REGISTRY.get(name)
+    print(f"Resolved tool function: {func}\n---")
     if func is None:
         raise ValueError(f"Unknown tool: {name}")
     args = call.get("args", {})
@@ -141,13 +176,14 @@ def compute_expected_output() -> str:
 def test_your_prompt(system_prompt: str) -> bool:
     """Run once: require the model to produce a valid tool call; compare tool output to expected."""
     expected = compute_expected_output()
+    print(f"Expected output:\n{expected}\n---")
     for _ in range(NUM_RUNS_TIMES):
         try:
             call = run_model_for_tool_call(system_prompt)
         except Exception as exc:
             print(f"Failed to parse tool call: {exc}")
             continue
-        print(call)
+        print(f"Generated tool call: {call}")
         try:
             actual = execute_tool_call(call)
         except Exception as exc:

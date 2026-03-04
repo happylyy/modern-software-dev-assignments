@@ -24,6 +24,7 @@
     <div class="row">
       <label class="row"><input id="save_note" type="checkbox" checked /> Save as note</label>
       <button id="extract">Extract</button>
+      <button id="extract_llm">Extract LLM</button>
     </div>
 
     <div class="items" id="items"></div>
@@ -31,41 +32,92 @@
     <script>
       const $ = (sel) => document.querySelector(sel);
       const itemsEl = $('#items');
-      const btn = $('#extract');
-      btn.addEventListener('click', async () => {
+      const extractBtn = $('#extract');
+      const extractLlmBtn = $('#extract_llm');
+
+      const setLoading = (isLoading, mode = 'rule') => {
+        extractBtn.disabled = isLoading;
+        extractLlmBtn.disabled = isLoading;
+        if (!isLoading) {
+          extractBtn.textContent = 'Extract';
+          extractLlmBtn.textContent = 'Extract LLM';
+          return;
+        }
+
+        extractBtn.textContent = mode === 'rule' ? 'Extracting...' : 'Extract';
+        extractLlmBtn.textContent = mode === 'llm' ? 'Extracting LLM...' : 'Extract LLM';
+      };
+
+      const escapeHtml = (unsafe) => String(unsafe)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+
+      const renderItems = (items) => {
+        if (!items || items.length === 0) {
+          itemsEl.innerHTML = '<p class="muted">No action items found.</p>';
+          return;
+        }
+
+        itemsEl.innerHTML = items.map(it => (
+          `<div class="item"><input type="checkbox" data-id="${it.id}" /> <span>${escapeHtml(it.text)}</span></div>`
+        )).join('');
+
+        itemsEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener('change', async (e) => {
+            const id = e.target.getAttribute('data-id');
+            await fetch(`/action-items/${id}/done`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ done: e.target.checked }),
+            });
+          });
+        });
+      };
+
+      const extract = async (endpoint, mode) => {
         const text = $('#text').value;
+        if (!text || !text.trim()) {
+          itemsEl.textContent = 'text is required';
+          return;
+        }
+
         const save = $('#save_note').checked;
-        itemsEl.textContent = 'Extracting...';
+        itemsEl.textContent = mode === 'rule' ? 'Extracting...' : 'Extracting LLM...';
+        setLoading(true, mode);
+
         try {
-          const res = await fetch('/action-items/extract', {
+          const res = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, save_note: save }),
           });
-          if (!res.ok) throw new Error('Request failed');
-          const data = await res.json();
-          if (!data.items || data.items.length === 0) {
-            itemsEl.innerHTML = '<p class="muted">No action items found.</p>';
-            return;
+          if (!res.ok) {
+            let message = 'Request failed';
+            try {
+              const errData = await res.json();
+              if (errData && errData.detail) {
+                message = errData.detail;
+              }
+            } catch (_err) {
+              // ignore parse errors and use fallback message
+            }
+            throw new Error(message);
           }
-          itemsEl.innerHTML = data.items.map(it => (
-            `<div class="item"><input type="checkbox" data-id="${it.id}" /> <span>${it.text}</span></div>`
-          )).join('');
-          itemsEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-            cb.addEventListener('change', async (e) => {
-              const id = e.target.getAttribute('data-id');
-              await fetch(`/action-items/${id}/done`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ done: e.target.checked }),
-              });
-            });
-          });
+          const data = await res.json();
+          renderItems(data.items);
         } catch (err) {
           console.error(err);
-          itemsEl.textContent = 'Error extracting items';
+          itemsEl.textContent = `Error extracting items: ${err.message || 'Unknown error'}`;
+        } finally {
+          setLoading(false);
         }
-      });
+      };
+
+      extractBtn.addEventListener('click', () => extract('/action-items/extract', 'rule'));
+      extractLlmBtn.addEventListener('click', () => extract('/action-items/extract-llm', 'llm'));
 
     </script>
   </body>

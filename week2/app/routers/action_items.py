@@ -1,18 +1,17 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 
 from .. import db
-from ..services.extract import extract_action_items
+from ..services.extract import extract_action_items, extract_action_items_llm
 
 
 router = APIRouter(prefix="/action-items", tags=["action-items"])
 
 
-@router.post("/extract")
-def extract(payload: Dict[str, Any]) -> Dict[str, Any]:
+def _extract_with(payload: Dict[str, Any], extractor: Callable[[str], List[str]]) -> Dict[str, Any]:
     text = str(payload.get("text", "")).strip()
     if not text:
         raise HTTPException(status_code=400, detail="text is required")
@@ -21,9 +20,21 @@ def extract(payload: Dict[str, Any]) -> Dict[str, Any]:
     if payload.get("save_note"):
         note_id = db.insert_note(text)
 
-    items = extract_action_items(text)
+    items = extractor(text)
+    
+    print(f"Extracted action items: {items}")
     ids = db.insert_action_items(items, note_id=note_id)
     return {"note_id": note_id, "items": [{"id": i, "text": t} for i, t in zip(ids, items)]}
+
+
+@router.post("/extract")
+def extract(payload: Dict[str, Any]) -> Dict[str, Any]:
+    return _extract_with(payload, extract_action_items)
+
+
+@router.post("/extract-llm")
+def extract_llm(payload: Dict[str, Any]) -> Dict[str, Any]:
+    return _extract_with(payload, extract_action_items_llm)
 
 
 @router.get("")

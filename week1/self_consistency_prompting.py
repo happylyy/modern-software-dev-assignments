@@ -9,7 +9,12 @@ load_dotenv()
 NUM_RUNS_TIMES = 5
 
 # TODO: Fill this in! Try to get as close to 100% correctness across all runs as possible.
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """You are a careful math solver. Follow these steps:
+1. Read the problem carefully and identify all given numbers
+2. Break down the problem into small steps
+3. Show your work clearly
+4. Verify your calculation by checking: First stop + Middle segment + Last segment = Total
+5. End with exactly: Answer: <number>"""
 
 USER_PROMPT = """
 Solve this problem, then give the final answer on the last line as "Answer: <number>".
@@ -24,7 +29,6 @@ EXPECTED_OUTPUT = "Answer: 25"
 
 def extract_final_answer(text: str) -> str:
     """Extract the final 'Answer: ...' line from a verbose reasoning trace.
-
     - Finds the LAST line that starts with 'Answer:' (case-insensitive)
     - Normalizes to 'Answer: <number>' when a number is present
     - Falls back to returning the matched content if no number is detected
