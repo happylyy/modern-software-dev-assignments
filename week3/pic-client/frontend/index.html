@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>网页截图助手</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  </head>
+  <body>
+    <main id="app" class="container">
+      <h1>网页截图助手</h1>
+
+      <form @submit.prevent="submitScreenshot" class="form">
+        <label for="url">网址</label>
+        <input
+          id="url"
+          v-model.trim="url"
+          type="url"
+          maxlength="2048"
+          placeholder="请输入完整网址"
+          required
+        />
+
+        <button type="submit" :disabled="!isValidUrl || loading">
+          {{ loading ? '正在截图…' : '截图' }}
+        </button>
+      </form>
+
+      <section class="status" :class="statusType" v-if="statusText">
+        {{ statusText }}
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

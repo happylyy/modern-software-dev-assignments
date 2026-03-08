@@ -32,7 +32,7 @@ poetry run uvicorn week2.app.main:app --reload
 4. Familiarize yourself with the current state of the application. Make sure you can successfully input notes and produce the extracted action item checklist. 
 5. 启动本地大模型ollma
 ```
-ollama run mistral-nemo:12b
+ollama run llama3.1:8b
 ```
 
 ## Exercises

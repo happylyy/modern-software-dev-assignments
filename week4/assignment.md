@@ -58,8 +58,13 @@ pre-commit install
 
 3) Run the app (from `week4/` directory)
 
+linux
 ```bash
 make run
+```
+win
+```bash
+python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000 --app-dir 
 ```
 
 4) Open `http://localhost:8000` for the frontend and `http://localhost:8000/docs` for the API docs.
@@ -69,14 +74,25 @@ make run
 
 ### Testing
 Run the tests (from `week4/` directory)
+linux
 ```bash
 make test
 ```
+win
+```bash
+pytest -q backend/tests
+```
 
 ### Formatting/Linting
+linux
 ```bash
 make format
 make lint
+```
+win
+```bash
+ruff check . --fix
+ruff check .
 ```
 
 ## Part I: Build Your Automation (Choose 2 or more)

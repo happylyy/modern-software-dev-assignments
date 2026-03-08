@@ -7,9 +7,9 @@ Design and implement a Model Context Protocol (MCP) server that wraps a real ext
 Bonus points for adding authentication (API keys or OAuth2) aligned with the MCP Authorization spec.
 
 ## Learning goals
-- Understand core MCP capabilities: tools, resources, prompts.
+- y Understand core MCP capabilities: tools, resources, prompts.
 - Implement tool definitions with typed parameters and robust error handling.
-- Follow logging and transport best practices (no stdout for STDIO servers).
+- Follow logging and transport becd st practices (no stdout for STDIO servers).
 - Optionally implement authorization flows for HTTP transports.
 
 ## Requirements

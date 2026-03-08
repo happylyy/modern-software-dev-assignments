@@ -1,0 +1,1 @@
+[   17489ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://browser.events.data.microsoft.com/OneCollector/1.0/?cors=true&content-type=application/x-json-stream&w=0:0
